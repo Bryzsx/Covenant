@@ -13,6 +13,7 @@
     var successModalEl = document.getElementById('success-modal');
     var errorModalEl = document.getElementById('error-modal');
     var successName = document.getElementById('success-name');
+    var downloadPdfBtn = document.getElementById('download-pdf-btn');
     var errorList = document.getElementById('error-list');
     var ministryHidden = document.getElementById('ministry-hidden');
     var ministryCheckboxes = document.querySelectorAll('.ministry-checkbox');
@@ -267,6 +268,9 @@
                 .then(function (result) {
                     if (result.status === 200 && result.data.success) {
                         successName.textContent = result.data.name;
+                        if (downloadPdfBtn && result.data.id) {
+                            downloadPdfBtn.href = '/download-covenant/' + result.data.id;
+                        }
                         var modal = new bootstrap.Modal(successModalEl);
                         modal.show();
 

@@ -14,6 +14,7 @@ from flask import (
 from werkzeug.security import generate_password_hash, check_password_hash
 from openpyxl import Workbook
 from openpyxl.drawing.image import Image as XlImage
+from fpdf import FPDF
 
 app = Flask(__name__)
 app.secret_key = os.environ.get(
@@ -114,13 +115,14 @@ def sign():
         return jsonify({'success': False, 'errors': errors}), 400
 
     db = get_db()
-    db.execute(
+    cursor = db.execute(
         'INSERT INTO signatories (name, ministry, signature_data) VALUES (?, ?, ?)',
         (name, ministry, signature)
     )
     db.commit()
+    signatory_id = cursor.lastrowid
 
-    return jsonify({'success': True, 'name': name})
+    return jsonify({'success': True, 'name': name, 'id': signatory_id})
 
 
 @app.route('/admin/login', methods=['GET', 'POST'])
@@ -263,13 +265,137 @@ def export_excel():
     )
 
 
+@app.route('/download-covenant/<int:signatory_id>')
+def download_covenant(signatory_id):
+    db = get_db()
+    s = db.execute(
+        'SELECT * FROM signatories WHERE id = ?', (signatory_id,)
+    ).fetchone()
+
+    if not s:
+        flash('Signatory not found.', 'danger')
+        return redirect(url_for('index'))
+
+    pdf = FPDF(orientation='P', unit='mm', format='A4')
+    pdf.add_page()
+
+    cream_r, cream_g, cream_b = 253, 252, 242
+    black_r, black_g, black_b = 0, 0, 0
+
+    pdf.set_fill_color(cream_r, cream_g, cream_b)
+    pdf.rect(0, 0, pdf.w, pdf.h, 'F')
+
+    l_margin = 18
+    r_margin = 18
+    content_w = pdf.w - l_margin - r_margin
+
+    pdf.set_draw_color(black_r, black_g, black_b)
+    pdf.set_line_width(0.6)
+    pdf.rect(8, 8, pdf.w - 16, pdf.h - 16)
+
+    pdf.set_draw_color(200, 198, 190)
+    pdf.set_line_width(0.15)
+    pdf.rect(11, 11, pdf.w - 22, pdf.h - 22)
+
+    pdf.set_xy(l_margin, 30)
+    pdf.set_draw_color(black_r, black_g, black_b)
+    pdf.set_line_width(0.5)
+    pdf.line(l_margin, pdf.get_y(), pdf.w - r_margin, pdf.get_y())
+    pdf.ln(5)
+
+    corner_mark = 0.4
+    pdf.set_line_width(0.3)
+    x1, y1 = l_margin - 3, pdf.get_y() - 2
+    x2, y2 = pdf.w - r_margin + 3, pdf.get_y() - 2
+    sz = 5
+    pdf.line(x1, y1 + sz, x1, y1)
+    pdf.line(x1, y1, x1 + sz, y1)
+    pdf.line(x2, y1 + sz, x2, y1)
+    pdf.line(x2, y1, x2 - sz, y1)
+
+    pdf.set_font('Times', 'B', 22)
+    pdf.set_text_color(black_r, black_g, black_b)
+    pdf.cell(content_w, 12, 'NLCF Worship Team Covenant 2026', align='C', new_x='LMARGIN', new_y='NEXT')
+
+    pdf.set_font('Times', '', 11)
+    pdf.set_text_color(100, 98, 95)
+    pdf.cell(content_w, 7, 'New Life in Christ Fellowship', align='C', new_x='LMARGIN', new_y='NEXT')
+    pdf.cell(content_w, 7, 'E. R. Ochoa Avenue, Butuan City', align='C', new_x='LMARGIN', new_y='NEXT')
+
+    pdf.set_draw_color(black_r, black_g, black_b)
+    pdf.set_line_width(0.3)
+    y_line = pdf.get_y() + 4
+    pdf.line(l_margin + 15, y_line, pdf.w - r_margin - 15, y_line)
+
+    pdf.ln(16)
+
+    name = s['name']
+    covenant_text = (
+        f'I, {name},\n\n'
+        f'DO HEREBY SOLEMNLY COMMIT AND VOW TO THIS COVENANT, '
+        f'SEALING THIS PLEDGE ON THE 27TH DAY OF JUNE, 2026, '
+        f'AT NEW LIFE IN CHRIST FELLOWSHIP, '
+        f'E. R. OCHOA AVENUE, BUTUAN CITY.'
+    )
+
+    pdf.set_font('Times', '', 11.5)
+    pdf.set_text_color(black_r, black_g, black_b)
+    pdf.multi_cell(content_w, 6.8, covenant_text, align='C')
+    pdf.ln(5)
+
+    ministry_label = s['ministry'] if s['ministry'] else 'Not Specified'
+    pdf.set_font('Times', 'B', 11.5)
+    pdf.cell(content_w, 8, f'Ministry: {ministry_label}', align='C', new_x='LMARGIN', new_y='NEXT')
+
+    pdf.ln(12)
+
+    pdf.set_font('Times', '', 11)
+    pdf.cell(content_w, 7, '', align='L', new_x='LMARGIN', new_y='NEXT')
+
+    try:
+        raw = s['signature_data']
+        if raw and raw.startswith('data:image'):
+            b64 = raw.split(',', 1)[1]
+            img_data = base64.b64decode(b64)
+            img_stream = io.BytesIO(img_data)
+            pdf.image(img_stream, x=l_margin, w=85, h=30)
+    except Exception:
+        pdf.set_font('Helvetica', '', 10)
+        pdf.set_text_color(150, 148, 142)
+        pdf.cell(content_w, 7, '(Signature unavailable)', align='L', new_x='LMARGIN', new_y='NEXT')
+
+    pdf.ln(16)
+    pdf.set_draw_color(200, 198, 190)
+    pdf.set_line_width(0.2)
+    pdf.line(l_margin + 20, pdf.get_y(), pdf.w - r_margin - 20, pdf.get_y())
+    pdf.ln(5)
+
+    pdf.set_font('Helvetica', '', 7.5)
+    pdf.set_text_color(160, 158, 152)
+    pdf.cell(content_w, 5, f'Signed on: {s["created_at"][:10] if s["created_at"] else "N/A"}', align='C', new_x='LMARGIN', new_y='NEXT')
+    pdf.cell(content_w, 5, 'This document is computer-generated and is valid without a physical signature.', align='C', new_x='LMARGIN', new_y='NEXT')
+
+    output = io.BytesIO()
+    pdf.output(output)
+    output.seek(0)
+
+    safe_name = s['name'].replace(' ', '_')[:30]
+    return Response(
+        output.getvalue(),
+        mimetype='application/pdf',
+        headers={
+            'Content-Disposition': f'attachment; filename=covenant_{safe_name}.pdf'
+        }
+    )
+
+
 @app.route('/admin/edit/<int:signatory_id>', methods=['POST'])
 @admin_required
 def admin_edit(signatory_id):
     name = request.form.get('name', '').strip()
     ministry = request.form.get('ministry', '')
 
-    if not name or ministry not in ('Music', 'Media', 'Both'):
+    if not name or (ministry and ministry not in ('Music', 'Media', 'Both')):
         flash('Invalid name or ministry.', 'danger')
         return redirect(url_for('admin_dashboard'))
 
