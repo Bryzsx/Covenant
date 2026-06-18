@@ -1,0 +1,158 @@
+{% extends "base.html" %}
+{% block title %}Sign the Covenant{% endblock %}
+
+{% block content %}
+<div class="covenant-page">
+    <section class="hero-section">
+        <div class="hero-bg"></div>
+        <div class="container text-center position-relative py-5 py-md-6">
+            <div class="hero-badge">2026</div>
+            <h1 class="hero-title">NLCF Worship Team<br>Covenant</h1>
+            <p class="hero-subtitle">New Life in Christ Fellowship &middot; Butuan City</p>
+        </div>
+        <div class="hero-wave">
+            <svg viewBox="0 0 1440 120" preserveAspectRatio="none">
+                <path d="M0,60 C360,120 1080,0 1440,60 L1440,120 L0,120 Z" fill="#F0F2FF"/>
+            </svg>
+        </div>
+    </section>
+
+    <main class="container">
+        <div class="row justify-content-center">
+            <div class="col-lg-8 col-xl-7">
+                <div class="covenant-card-modern">
+                    <div class="covenant-text-box">
+                        <p class="covenant-text">
+                            I, <strong id="name-preview" class="name-placeholder">______________</strong>,
+                            DO HEREBY SOLEMNLY COMMIT AND VOW TO THIS COVENANT,
+                            SEALING THIS PLEDGE ON THE 27TH DAY OF JUNE, 2026,
+                            AT NEW LIFE IN CHRIST FELLOWSHIP,
+                            E. R. OCHOA AVENUE, BUTUAN CITY.
+                        </p>
+                        <div class="ministry-badges">
+                            <span class="badge-pill music">Music Ministry</span>
+                            <span class="badge-pill media">Multimedia Ministry</span>
+                        </div>
+                    </div>
+
+                    <form id="covenant-form" class="covenant-form-modern" novalidate>
+                        <input type="hidden" name="ministry" id="ministry-hidden" value="">
+
+                        <div class="mb-4">
+                            <label for="name-input" class="form-label">
+                                <i class="bi bi-person"></i> Your Full Name
+                            </label>
+                            <input
+                                type="text"
+                                id="name-input"
+                                name="name"
+                                class="form-control"
+                                placeholder="Enter your full name"
+                                autocomplete="name"
+                                required
+                            >
+                            <div class="invalid-feedback">Please enter your full name.</div>
+                        </div>
+
+                        <div class="mb-4">
+                            <label class="form-label"><i class="bi bi-people"></i> I covenant to serve in:</label>
+                            <div class="ministry-grid">
+                                <label class="ministry-card-modern" for="ministry-music">
+                                    <input type="checkbox" id="ministry-music" value="Music" class="ministry-checkbox">
+                                    <div class="card-inner">
+                                        <div class="card-icon"><i class="bi bi-music-note-beamed"></i></div>
+                                        <div class="card-label">Music Ministry</div>
+                                        <div class="card-check"><i class="bi bi-check-circle-fill"></i></div>
+                                    </div>
+                                </label>
+                                <label class="ministry-card-modern" for="ministry-media">
+                                    <input type="checkbox" id="ministry-media" value="Media" class="ministry-checkbox">
+                                    <div class="card-inner">
+                                        <div class="card-icon"><i class="bi bi-display"></i></div>
+                                        <div class="card-label">Multimedia Ministry</div>
+                                        <div class="card-check"><i class="bi bi-check-circle-fill"></i></div>
+                                    </div>
+                                </label>
+                            </div>
+                            
+                        </div>
+
+                        <div class="mb-4">
+                            <label class="form-label">
+                                <i class="bi bi-pen"></i> Your Signature
+                            </label>
+                            <p class="text-muted small mb-2">
+                                Draw your signature in the box below <span class="d-none d-sm-inline">&middot; works on touch &amp; mouse</span>
+                            </p>
+                            <div class="signature-box">
+                                <canvas id="signature-pad"></canvas>
+                                <div class="sig-hint" id="sig-placeholder">
+                                    <span><i class="bi bi-pencil"></i> Sign here</span>
+                                </div>
+                            </div>
+                            <div class="d-flex gap-2 mt-2">
+                                <button type="button" id="undo-signature" class="btn btn-sm btn-outline-secondary rounded-pill px-3">
+                                    <i class="bi bi-arrow-counterclockwise"></i> Undo
+                                </button>
+                                <button type="button" id="clear-signature" class="btn btn-sm btn-outline-secondary rounded-pill px-3">
+                                    <i class="bi bi-eraser"></i> Clear
+                                </button>
+                            </div>
+                            <div class="invalid-feedback d-block" id="sig-error" style="display:none;">
+                                Please provide your signature.
+                            </div>
+                        </div>
+
+                        <button type="submit" class="btn-submit" id="submit-btn">
+                            <span class="btn-text"><i class="bi bi-pen"></i> Sign This Covenant</span>
+                            <span class="btn-loading d-none"><span class="spinner"></span> Submitting...</span>
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <footer class="text-center py-4 mt-4">
+        <div class="container">
+            <p class="small text-muted mb-0 opacity-75">
+                &copy; 2026 New Life in Christ Fellowship &middot; Butuan City
+            </p>
+        </div>
+    </footer>
+</div>
+
+<div class="modal fade" id="success-modal" tabindex="-1" data-bs-backdrop="static">
+    <div class="modal-dialog modal-dialog-centered modal-sm">
+        <div class="modal-content border-0 rounded-4 text-center p-4">
+            <div class="modal-body">
+                <div class="success-anim mb-3"><i class="bi bi-check-circle-fill" style="color:#000;font-size:3rem;"></i></div>
+                <h3 class="fw-bold mb-2">Congratulations!</h3>
+                <p class="mb-1">Thank you, <strong id="success-name" class="text-primary"></strong>!</p>
+                <p class="text-muted small mb-3">Your covenant has been signed and recorded.</p>
+                <p class="small text-muted mb-3 fst-italic">
+                    "Serve the Lord with gladness"<br>Psalm 100:2
+                </p>
+                <button type="button" class="btn btn-primary rounded-pill px-5" data-bs-dismiss="modal">
+                    <i class="bi bi-check-lg"></i> Done
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="error-modal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered modal-sm">
+        <div class="modal-content border-0 rounded-4 text-center p-4">
+            <div class="modal-body">
+                <div class="error-anim mb-3"><i class="bi bi-exclamation-circle" style="color:#E53E3E;font-size:2.5rem;"></i></div>
+                <h5 class="fw-bold mb-2">Unable to Submit</h5>
+                <div id="error-list" class="text-start text-danger small"></div>
+                <button type="button" class="btn btn-outline-secondary rounded-pill px-4 mt-3" data-bs-dismiss="modal">
+                    Try Again
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

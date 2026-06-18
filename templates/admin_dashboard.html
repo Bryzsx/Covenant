@@ -1,0 +1,226 @@
+{% extends "base.html" %}
+{% block title %}Admin Dashboard{% endblock %}
+
+{% block content %}
+<div class="admin-page">
+    <nav class="admin-topbar">
+        <div class="container-fluid px-4">
+            <div class="d-flex justify-content-between align-items-center py-3">
+                <div class="d-flex align-items-center gap-3">
+                    <div class="admin-logo-sm">
+                        <i class="bi bi-music-note-beamed"></i>
+                    </div>
+                    <div>
+                        <h5 class="mb-0 fw-bold">Covenant Admin</h5>
+                        <small class="text-muted">{{ count }} signator{{ 'y' if count == 1 else 'ies' }}</small>
+                    </div>
+                </div>
+                <div class="d-flex gap-2">
+                    <a href="{{ url_for('export_csv') }}" class="btn btn-success btn-sm rounded-pill px-3">
+                        <i class="bi bi-filetype-csv"></i> CSV
+                    </a>
+                    <a href="{{ url_for('export_excel') }}" class="btn btn-success btn-sm rounded-pill px-3">
+                        <i class="bi bi-file-earmark-excel"></i> Excel
+                    </a>
+                    <a href="{{ url_for('index') }}" class="btn btn-outline-primary btn-sm rounded-pill px-3">
+                        <i class="bi bi-house"></i> Site
+                    </a>
+                    <a href="{{ url_for('admin_logout') }}" class="btn btn-outline-danger btn-sm rounded-pill px-3">
+                        <i class="bi bi-box-arrow-right"></i> Logout
+                    </a>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container-fluid px-4 py-4">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% for category, message in messages %}
+                <div class="alert alert-{{ category }} alert-dismissible fade show py-2 small rounded-4 border-0">
+                    {{ message }}
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+            {% endfor %}
+        {% endwith %}
+
+        <div class="row g-3 mb-4">
+            <div class="col-md-3">
+                <div class="stat-card">
+                    <div class="stat-icon purple">
+                        <i class="bi bi-people-fill"></i>
+                    </div>
+                    <div>
+                        <div class="stat-num">{{ count }}</div>
+                        <div class="stat-label">Total Signatories</div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="stat-card">
+                    <div class="stat-icon blue">
+                        <i class="bi bi-music-note-beamed"></i>
+                    </div>
+                    <div>
+                        <div class="stat-num">{{ signatories|selectattr('ministry', 'equalto', 'Music')|list|length }}</div>
+                        <div class="stat-label">Music Ministry</div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="stat-card">
+                    <div class="stat-icon green">
+                        <i class="bi bi-display"></i>
+                    </div>
+                    <div>
+                        <div class="stat-num">{{ signatories|selectattr('ministry', 'equalto', 'Media')|list|length }}</div>
+                        <div class="stat-label">Multimedia Ministry</div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="stat-card">
+                    <div class="stat-icon orange">
+                        <i class="bi bi-people"></i>
+                    </div>
+                    <div>
+                        <div class="stat-num">{{ signatories|selectattr('ministry', 'equalto', 'Both')|list|length }}</div>
+                        <div class="stat-label">Both Ministries</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card border-0 shadow-sm rounded-4">
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead>
+                            <tr>
+                                <th>Name</th>
+                                <th>Ministry</th>
+                                <th>Signature</th>
+                                <th>Date Signed</th>
+                                <th class="text-center">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for s in signatories %}
+                            <tr>
+                                <td class="fw-medium">{{ s.name }}</td>
+                                <td>
+                                    {% if s.ministry == 'Music' %}
+                                        <span class="badge-ministry music"><i class="bi bi-music-note-beamed"></i> Music</span>
+                                    {% elif s.ministry == 'Media' %}
+                                        <span class="badge-ministry media"><i class="bi bi-display"></i> Media</span>
+                                    {% else %}
+                                        <span class="badge-ministry both"><i class="bi bi-people"></i> Both</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <img src="{{ s.signature_data }}" alt="Signature"
+                                         class="sig-preview" loading="lazy">
+                                </td>
+                                <td class="text-muted small">
+                                    {{ s.created_at[:10] if s.created_at else '' }}
+                                </td>
+                                <td class="text-center">
+                                    <div class="d-flex gap-1 justify-content-center">
+                                        <button class="btn btn-sm btn-outline-primary rounded-pill px-3"
+                                                onclick="openEdit({{ s.id }}, '{{ s.name|e }}', '{{ s.ministry|e }}')">
+                                            <i class="bi bi-pencil"></i> Edit
+                                        </button>
+                                        <button class="btn btn-sm btn-outline-danger rounded-pill px-3"
+                                                onclick="openDelete({{ s.id }}, '{{ s.name|e }}')">
+                                            <i class="bi bi-trash"></i>
+                                        </button>
+                                    </div>
+                                </td>
+                            </tr>
+                            {% else %}
+                            <tr>
+                                <td colspan="5" class="text-center py-5 text-muted">
+                                    <i class="bi bi-inbox fs-1 d-block mb-2"></i>
+                                    No signatories yet
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="edit-modal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <form class="modal-content border-0 rounded-4" method="POST" id="edit-form">
+            <div class="modal-header border-0 pb-0">
+                <h5 class="modal-title fw-bold"><i class="bi bi-pencil-square"></i> Edit Signatory</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body px-4">
+                <input type="hidden" name="signatory_id" id="edit-id">
+                <div class="mb-3">
+                    <label class="form-label fw-semibold small">Name</label>
+                    <input type="text" name="name" id="edit-name" class="form-control rounded-3" required>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label fw-semibold small">Ministry</label>
+                    <select name="ministry" id="edit-ministry" class="form-select rounded-3">
+                        <option value="Music">Music Ministry</option>
+                        <option value="Media">Multimedia Ministry</option>
+                        <option value="Both">Both Ministries</option>
+                    </select>
+                </div>
+            </div>
+            <div class="modal-footer border-0 pt-0">
+                <button type="button" class="btn btn-light rounded-pill px-4" data-bs-dismiss="modal">Cancel</button>
+                <button type="submit" class="btn btn-primary rounded-pill px-4">
+                    <i class="bi bi-check-lg"></i> Save Changes
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="modal fade" id="delete-modal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered modal-sm">
+        <div class="modal-content border-0 rounded-4 text-center p-4">
+            <div class="modal-body">
+                <div class="delete-icon mb-3">
+                    <i class="bi bi-exclamation-triangle"></i>
+                </div>
+                <h5 class="fw-bold mb-2">Delete Signatory?</h5>
+                <p class="text-muted small mb-3" id="delete-name-text"></p>
+                <form method="POST" id="delete-form">
+                    <div class="d-flex gap-2 justify-content-center">
+                        <button type="button" class="btn btn-light rounded-pill px-4" data-bs-dismiss="modal">Cancel</button>
+                        <button type="submit" class="btn btn-danger rounded-pill px-4">
+                            <i class="bi bi-trash"></i> Delete
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+function openEdit(id, name, ministry) {
+    document.getElementById('edit-id').value = id;
+    document.getElementById('edit-name').value = name;
+    document.getElementById('edit-ministry').value = ministry;
+    document.getElementById('edit-form').action = '/admin/edit/' + id;
+    new bootstrap.Modal(document.getElementById('edit-modal')).show();
+}
+
+function openDelete(id, name) {
+    document.getElementById('delete-name-text').textContent = 'Are you sure you want to delete "' + name + '"?';
+    document.getElementById('delete-form').action = '/admin/delete/' + id;
+    new bootstrap.Modal(document.getElementById('delete-modal')).show();
+}
+</script>
+{% endblock %}

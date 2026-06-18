@@ -1,0 +1,619 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Playfair+Display:wght@400;500;600;700&display=swap');
+
+:root {
+    --cream: #FFFDF2;
+    --cream-dark: #F5F0E6;
+    --cream-darker: #EBE5D9;
+    --black: #000000;
+    --black-soft: #1A1A1A;
+    --gray: #6B6B6B;
+    --gray-light: #D4D0C4;
+    --border: #E0DCD0;
+    --shadow: 0 4px 24px rgba(0, 0, 0, 0.04);
+    --shadow-hover: 0 8px 40px rgba(0, 0, 0, 0.08);
+    --radius: 16px;
+    --radius-sm: 10px;
+    --radius-pill: 50px;
+    --font: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    --font-display: 'Playfair Display', Georgia, serif;
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+    font-family: var(--font);
+    color: var(--black);
+    background: var(--cream);
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+}
+
+/* ── HERO ──────────────────────────────────────── */
+
+.hero-section {
+    position: relative;
+    background: var(--black);
+    overflow: hidden;
+    min-height: 300px;
+    display: flex;
+    align-items: center;
+}
+
+.hero-bg {
+    position: absolute;
+    inset: 0;
+    background:
+        radial-gradient(ellipse at 20% 50%, rgba(255,253,242,0.04) 0%, transparent 60%),
+        radial-gradient(ellipse at 80% 50%, rgba(255,253,242,0.03) 0%, transparent 60%);
+    pointer-events: none;
+}
+
+.hero-badge {
+    display: inline-block;
+    background: rgba(255,253,242,0.1);
+    color: var(--cream);
+    padding: 0.25rem 1.2rem;
+    border-radius: var(--radius-pill);
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    margin-bottom: 0.75rem;
+    border: 1px solid rgba(255,253,242,0.15);
+}
+
+.hero-title {
+    font-family: var(--font-display);
+    font-size: clamp(2rem, 5vw, 3.2rem);
+    font-weight: 700;
+    color: var(--cream);
+    letter-spacing: -0.02em;
+    line-height: 1.15;
+}
+
+.hero-subtitle {
+    color: rgba(255,253,242,0.6);
+    font-size: 0.9rem;
+    margin-top: 0.6rem;
+    font-weight: 400;
+    letter-spacing: 0.04em;
+}
+
+.hero-wave {
+    position: absolute;
+    bottom: -2px;
+    left: 0;
+    right: 0;
+    line-height: 0;
+}
+
+.hero-wave svg {
+    width: 100%;
+    height: 50px;
+}
+
+@media (min-width: 768px) {
+    .hero-wave svg { height: 80px; }
+    .hero-section { min-height: 360px; }
+}
+
+/* ── COVENANT CARD ─────────────────────────────── */
+
+.covenant-card-modern {
+    background: #FFFFFF;
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    padding: 2rem 1.5rem;
+    margin-top: -50px;
+    position: relative;
+    z-index: 10;
+    border: 1px solid var(--border);
+}
+
+@media (min-width: 768px) {
+    .covenant-card-modern {
+        padding: 3rem 3rem;
+        margin-top: -70px;
+    }
+}
+
+.covenant-text-box {
+    text-align: center;
+    padding-bottom: 0.5rem;
+}
+
+.covenant-text {
+    font-family: var(--font-display);
+    font-size: clamp(0.9rem, 2vw, 1.05rem);
+    line-height: 1.9;
+    color: var(--black-soft);
+    max-width: 600px;
+    margin: 0 auto;
+}
+
+.name-placeholder {
+    color: var(--black);
+    font-weight: 700;
+    min-width: 100px;
+    display: inline-block;
+    border-bottom: 2.5px dashed var(--gray-light);
+    padding-bottom: 2px;
+    transition: all 0.3s;
+}
+
+.name-placeholder.filled {
+    border-bottom-color: var(--black);
+    border-bottom-style: solid;
+}
+
+.ministry-badges {
+    display: flex;
+    justify-content: center;
+    gap: 0.75rem;
+    margin-top: 1.25rem;
+    flex-wrap: wrap;
+}
+
+.badge-pill {
+    display: inline-block;
+    padding: 0.25rem 1rem;
+    border-radius: var(--radius-pill);
+    font-size: 0.65rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    border: 1px solid var(--black);
+}
+
+.badge-pill.music {
+    background: var(--cream);
+    color: var(--black);
+}
+
+.badge-pill.media {
+    background: var(--black);
+    color: var(--cream);
+}
+
+/* ── FORM ──────────────────────────────────────── */
+
+.covenant-form-modern {
+    margin-top: 1.5rem;
+}
+
+.covenant-form-modern .form-label {
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: var(--black-soft);
+    margin-bottom: 0.5rem;
+    letter-spacing: 0.02em;
+}
+
+.covenant-form-modern .form-label i {
+    margin-right: 0.35rem;
+}
+
+.covenant-form-modern .form-control {
+    border-radius: var(--radius-sm);
+    border: 1.5px solid var(--border);
+    padding: 0.8rem 1rem;
+    font-size: 0.95rem;
+    transition: all 0.25s;
+    background: var(--cream);
+    color: var(--black);
+}
+
+.covenant-form-modern .form-control:focus {
+    border-color: var(--black);
+    box-shadow: 0 0 0 3px rgba(0, 0, 0, 0.06);
+    background: #FFFFFF;
+}
+
+.covenant-form-modern .form-control.is-invalid {
+    border-color: #E53E3E;
+    box-shadow: 0 0 0 3px rgba(229, 62, 62, 0.08);
+}
+
+.covenant-form-modern .form-control::placeholder {
+    color: var(--gray-light);
+}
+
+/* ── MINISTRY GRID ─────────────────────────────── */
+
+.ministry-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.75rem;
+}
+
+@media (max-width: 400px) {
+    .ministry-grid { grid-template-columns: 1fr; }
+}
+
+.ministry-card-modern {
+    cursor: pointer;
+    display: block;
+}
+
+.ministry-card-modern input {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+}
+
+.card-inner {
+    border: 1.5px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 1.25rem 0.75rem;
+    text-align: center;
+    transition: all 0.25s;
+    position: relative;
+    background: var(--cream);
+}
+
+.ministry-card-modern:hover .card-inner {
+    border-color: var(--gray);
+    background: var(--cream-dark);
+}
+
+.ministry-card-modern input:checked + .card-inner {
+    border-color: var(--black);
+    background: var(--cream);
+    box-shadow: 0 0 0 3px rgba(0, 0, 0, 0.08);
+}
+
+.card-icon {
+    font-size: 1.75rem;
+    margin-bottom: 0.4rem;
+}
+
+.card-label {
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: var(--black-soft);
+}
+
+.card-check {
+    position: absolute;
+    top: 6px;
+    right: 8px;
+    font-size: 1rem;
+    color: transparent;
+    transition: color 0.25s;
+}
+
+.ministry-card-modern input:checked + .card-inner .card-check {
+    color: var(--black);
+}
+
+/* ── SIGNATURE BOX ─────────────────────────────── */
+
+.signature-box {
+    position: relative;
+    border: 1.5px dashed var(--border);
+    border-radius: var(--radius-sm);
+    background: var(--cream);
+    width: 100%;
+    height: 170px;
+    overflow: hidden;
+    transition: all 0.25s;
+    touch-action: none;
+}
+
+.signature-box:focus-within,
+.signature-box.active {
+    border-color: var(--black);
+    border-style: solid;
+    box-shadow: 0 0 0 3px rgba(0, 0, 0, 0.06);
+    background: #FFFFFF;
+}
+
+.signature-box canvas {
+    width: 100%;
+    height: 100%;
+    display: block;
+    cursor: crosshair;
+}
+
+.sig-hint {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    color: var(--gray-light);
+    font-size: 0.95rem;
+    pointer-events: none;
+    transition: opacity 0.3s;
+    text-align: center;
+}
+
+.sig-hint span {
+    font-size: 1rem;
+}
+
+/* ── SUBMIT BUTTON ─────────────────────────────── */
+
+.btn-submit {
+    display: block;
+    width: 100%;
+    padding: 1rem;
+    border: none;
+    border-radius: var(--radius-pill);
+    font-size: 1rem;
+    font-weight: 600;
+    color: var(--cream);
+    cursor: pointer;
+    background: var(--black);
+    transition: all 0.3s;
+    position: relative;
+    overflow: hidden;
+    letter-spacing: 0.02em;
+}
+
+.btn-submit:hover {
+    background: var(--black-soft);
+    transform: translateY(-2px);
+    box-shadow: 0 8px 30px rgba(0, 0, 0, 0.15);
+}
+
+.btn-submit:active {
+    transform: translateY(0);
+}
+
+.btn-submit:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+    transform: none;
+}
+
+.btn-text, .btn-loading {
+    position: relative;
+    z-index: 1;
+}
+
+.btn-submit .spinner {
+    display: inline-block;
+    width: 16px;
+    height: 16px;
+    border: 2px solid rgba(255,253,242,0.3);
+    border-top-color: var(--cream);
+    border-radius: 50%;
+    animation: spin 0.6s linear infinite;
+    margin-right: 0.5rem;
+    vertical-align: middle;
+}
+
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* ── MODALS ────────────────────────────────────── */
+
+.success-anim {
+    font-size: 3rem;
+    animation: pop 0.5s ease-out;
+}
+
+.error-anim { font-size: 2.5rem; }
+
+@keyframes pop {
+    0% { transform: scale(0); }
+    50% { transform: scale(1.2); }
+    100% { transform: scale(1); }
+}
+
+.modal-content {
+    border-radius: var(--radius) !important;
+}
+
+/* ── ADMIN TOPBAR ──────────────────────────────── */
+
+.admin-page { background: var(--cream); min-height: 100vh; }
+
+.admin-topbar {
+    background: var(--black);
+    position: sticky;
+    top: 0;
+    z-index: 100;
+}
+
+.admin-topbar h5 { color: var(--cream); }
+.admin-topbar small { color: rgba(255,253,242,0.5) !important; }
+
+.admin-logo-sm {
+    width: 38px;
+    height: 38px;
+    border-radius: var(--radius-sm);
+    background: rgba(255,253,242,0.1);
+    color: var(--cream);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.1rem;
+    border: 1px solid rgba(255,253,242,0.1);
+}
+
+/* ── STAT CARDS ────────────────────────────────── */
+
+.stat-card {
+    background: #FFFFFF;
+    border-radius: var(--radius);
+    padding: 1.25rem;
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    box-shadow: var(--shadow);
+    transition: all 0.25s;
+    border: 1px solid var(--border);
+}
+
+.stat-card:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-hover);
+}
+
+.stat-icon {
+    width: 48px;
+    height: 48px;
+    border-radius: var(--radius-sm);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.35rem;
+    flex-shrink: 0;
+    border: 1px solid var(--border);
+}
+
+.stat-icon.purple { background: var(--cream); color: var(--black); }
+.stat-icon.blue { background: var(--cream-dark); color: var(--black); }
+.stat-icon.green { background: var(--cream); color: var(--black); }
+.stat-icon.orange { background: var(--cream-dark); color: var(--black); }
+
+.stat-num {
+    font-size: 1.75rem;
+    font-weight: 700;
+    line-height: 1;
+    color: var(--black);
+}
+
+.stat-label {
+    font-size: 0.8rem;
+    color: var(--gray);
+    font-weight: 500;
+    margin-top: 0.2rem;
+}
+
+/* ── TABLE ─────────────────────────────────────── */
+
+.table thead th {
+    font-size: 0.7rem;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--gray);
+    font-weight: 600;
+    padding: 1rem 1rem;
+    background: var(--cream);
+    border-bottom: 2px solid var(--black);
+}
+
+.table tbody td {
+    padding: 0.85rem 1rem;
+    vertical-align: middle;
+    border-bottom: 1px solid var(--border);
+}
+
+.table tbody tr:hover {
+    background: var(--cream-dark);
+}
+
+.badge-ministry {
+    display: inline-block;
+    padding: 0.25rem 0.85rem;
+    border-radius: var(--radius-pill);
+    font-size: 0.75rem;
+    font-weight: 600;
+    border: 1px solid var(--black);
+}
+
+.badge-ministry.music {
+    background: var(--cream);
+    color: var(--black);
+}
+
+.badge-ministry.media {
+    background: var(--black);
+    color: var(--cream);
+}
+
+.badge-ministry.both {
+    background: var(--cream-dark);
+    color: var(--black);
+    border-color: var(--gray);
+}
+
+.sig-preview {
+    width: 80px;
+    height: 35px;
+    object-fit: contain;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: var(--cream);
+    padding: 2px;
+}
+
+/* ── DELETE MODAL ICON ──────────────────────────── */
+
+.delete-icon {
+    width: 56px;
+    height: 56px;
+    border-radius: 50%;
+    background: var(--cream-dark);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0 auto;
+    font-size: 1.5rem;
+    color: var(--black);
+}
+
+/* ── ADMIN LOGIN PAGE ──────────────────────────── */
+
+.admin-login-page {
+    min-height: 100vh;
+    background: var(--cream);
+    display: flex;
+    align-items: center;
+}
+
+/* ── FOOTER ─────────────────────────────────────── */
+
+.covenant-page footer {
+    border-top: 1px solid var(--border);
+}
+
+/* ── RESPONSIVE ─────────────────────────────────── */
+
+@media (max-width: 576px) {
+    .covenant-card-modern {
+        padding: 1.5rem 1rem;
+        margin-left: -0.5rem;
+        margin-right: -0.5rem;
+        border-radius: 12px;
+    }
+    .covenant-text { font-size: 0.9rem; }
+    .signature-box { height: 140px; }
+    .btn-submit { padding: 0.85rem; font-size: 0.95rem; }
+}
+
+@media (max-width: 768px) {
+    .admin-topbar .d-flex {
+        flex-direction: column;
+        gap: 0.75rem;
+        text-align: center;
+    }
+    .stat-card { padding: 1rem; }
+    .stat-num { font-size: 1.4rem; }
+}
+
+/* ── ALERTS ─────────────────────────────────────── */
+
+.alert {
+    border-radius: var(--radius-sm) !important;
+}
+
+.alert-success {
+    background: var(--cream-dark) !important;
+    color: var(--black) !important;
+}
+
+.alert-danger {
+    background: #FEE2E2 !important;
+    color: #991B1B !important;
+}
+
+.alert-info {
+    background: var(--cream-dark) !important;
+    color: var(--black) !important;
+}
+
+.alert-warning {
+    background: #FEF3C7 !important;
+    color: #92400E !important;
+}

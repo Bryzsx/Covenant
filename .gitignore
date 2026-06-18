@@ -1,0 +1,14 @@
+venv/
+__pycache__/
+*.pyc
+*.pyo
+instance/
+*.db
+.DS_Store
+Thumbs.db
+.env
+*.xlsx
+*.csv
+cookies.txt
+debug_excel.py
+test_export.xlsx

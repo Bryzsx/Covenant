@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% block title %}Admin Login{% endblock %}
+
+{% block content %}
+<div class="admin-login-page">
+    <div class="container">
+        <div class="row justify-content-center">
+            <div class="col-md-5 col-lg-4 py-5">
+                <div class="text-center mb-4">
+                    <div class="d-inline-flex align-items-center justify-content-center"
+                         style="width:60px;height:60px;border-radius:14px;
+                                background:#000;color:#FFFDF2;font-size:1.5rem;margin-bottom:1rem;">
+                        <i class="bi bi-shield-lock"></i>
+                    </div>
+                    <h4 class="fw-bold mb-1" style="color:#000;">Admin Login</h4>
+                    <p class="small" style="color:#6B6B6B;">Worship Team Covenant Dashboard</p>
+                </div>
+
+                <div class="card" style="border:1px solid #E0DCD0;border-radius:16px;background:#FFFFFF;">
+                    <div class="card-body p-4">
+                        {% with messages = get_flashed_messages(with_categories=true) %}
+                            {% for category, message in messages %}
+                                <div class="alert alert-{{ category }} alert-dismissible fade show py-2 small rounded-4 border-0">
+                                    {{ message }}
+                                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                                </div>
+                            {% endfor %}
+                        {% endwith %}
+
+                        {% if no_admin %}
+                            <div class="alert alert-info py-2 small rounded-4 border-0">
+                                <i class="bi bi-info-circle"></i>
+                                No admin user found. Run
+                                <code class="small">python app.py seed_admin</code>
+                                to create one.
+                            </div>
+                        {% endif %}
+
+                        <form method="POST">
+                            <div class="mb-3">
+                                <label for="username" class="form-label small fw-semibold" style="color:#000;">Username</label>
+                                <input type="text" id="username" name="username"
+                                       class="form-control" placeholder="Enter username"
+                                       style="border-radius:10px;border:1.5px solid #E0DCD0;padding:0.75rem 1rem;background:#FFFDF2;color:#000;"
+                                       required>
+                            </div>
+                            <div class="mb-3">
+                                <label for="password" class="form-label small fw-semibold" style="color:#000;">Password</label>
+                                <input type="password" id="password" name="password"
+                                       class="form-control" placeholder="Enter password"
+                                       style="border-radius:10px;border:1.5px solid #E0DCD0;padding:0.75rem 1rem;background:#FFFDF2;color:#000;"
+                                       required>
+                            </div>
+                            <button type="submit" class="btn w-100 text-white fw-semibold py-2"
+                                    style="border-radius:50px;background:#000;border:none;">
+                                <i class="bi bi-box-arrow-in-right"></i> Login
+                            </button>
+                        </form>
+
+                        <div class="text-center mt-3">
+                            <a href="{{ url_for('index') }}" class="text-decoration-none small" style="color:#000;">
+                                <i class="bi bi-arrow-left"></i> Back to Covenant
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
