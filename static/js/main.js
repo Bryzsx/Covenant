@@ -148,8 +148,7 @@
         tempCanvas.width = canvas.width;
         tempCanvas.height = canvas.height;
         var tempCtx = tempCanvas.getContext('2d');
-        tempCtx.fillStyle = '#FFFFFF';
-        tempCtx.fillRect(0, 0, tempCanvas.width, tempCanvas.height);
+        tempCtx.clearRect(0, 0, tempCanvas.width, tempCanvas.height);
         tempCtx.scale(window.devicePixelRatio || 1, window.devicePixelRatio || 1);
         tempCtx.lineCap = 'round';
         tempCtx.lineJoin = 'round';

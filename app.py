@@ -14,7 +14,8 @@ from flask import (
 from werkzeug.security import generate_password_hash, check_password_hash
 from openpyxl import Workbook
 from openpyxl.drawing.image import Image as XlImage
-from fpdf import FPDF
+from PIL import Image
+import fitz
 
 app = Flask(__name__)
 app.secret_key = os.environ.get(
@@ -265,6 +266,126 @@ def export_excel():
     )
 
 
+COVENANT_TEMPLATE = os.path.join(
+    os.path.dirname(os.path.abspath(__file__)),
+    'static',
+    'covenant_template.pdf'
+)
+COVENANT_FONT = os.path.join(
+    os.path.dirname(os.path.abspath(__file__)),
+    'fonts',
+    'DMSerifDisplay-Regular.ttf'
+)
+PEACH = (255 / 255, 241 / 255, 227 / 255)
+BODY_FONT_SIZE = 21.1
+BODY_BASELINES = [296, 325.2, 354.5, 383.8]
+BODY_REDACT = fitz.Rect(28, 262, 568, 392)
+BODY_MAX_WIDTHS = [525.6, 528.3, 456.3, 466.9]
+NAME_UNDERLINE_Y = 298.5
+PAGE_WIDTH = 595.5
+SIG_RECT = fitz.Rect(202, 415, 393, 458)
+COVENANT_FONT_NAME = 'DMSerif'
+
+
+def _covenant_font():
+    return fitz.Font(fontfile=COVENANT_FONT)
+
+
+def _text_width(text, font, fontsize):
+    return font.text_length(text, fontsize=fontsize)
+
+
+def _measure_rendered_width(text, fontsize):
+    doc = fitz.open()
+    page = doc.new_page()
+    page.insert_font(fontname=COVENANT_FONT_NAME, fontfile=COVENANT_FONT)
+    page.insert_text(
+        (0, 100),
+        text,
+        fontname=COVENANT_FONT_NAME,
+        fontsize=fontsize,
+        color=(0, 0, 0)
+    )
+    for block in page.get_text('dict')['blocks']:
+        if block.get('type') != 0:
+            continue
+        for line in block['lines']:
+            for span in line['spans']:
+                bbox = span['bbox']
+                doc.close()
+                return bbox[2] - bbox[0]
+    doc.close()
+    return _text_width(text, _covenant_font(), fontsize)
+
+
+def _fit_body_font_size(lines, max_widths, fontsize):
+    while fontsize >= 16:
+        if all(
+            _measure_rendered_width(line, fontsize) <= max_width
+            for line, max_width in zip(lines, max_widths)
+        ):
+            return fontsize
+        fontsize -= 0.05
+    return fontsize
+
+
+def _insert_centered_line(page, text, baseline, fontsize):
+    width = _measure_rendered_width(text, fontsize)
+    x = (PAGE_WIDTH - width) / 2
+    page.insert_text(
+        (x, baseline),
+        text,
+        fontname=COVENANT_FONT_NAME,
+        fontsize=fontsize,
+        color=(0, 0, 0)
+    )
+    return width
+
+
+def _signature_png_bytes(raw):
+    b64 = raw.split(',', 1)[1]
+    img_data = base64.b64decode(b64)
+    img = Image.open(io.BytesIO(img_data)).convert('RGBA')
+    pixels = img.load()
+    width, height = img.size
+    for y in range(height):
+        for x in range(width):
+            r, g, b, a = pixels[x, y]
+            if r > 240 and g > 240 and b > 240:
+                pixels[x, y] = (r, g, b, 0)
+    buf = io.BytesIO()
+    img.save(buf, format='PNG')
+    return buf.getvalue()
+
+
+def _render_covenant_body(page, name, fontsize):
+    lines = [
+        f'I, {name}, DO HEREBY SOLEMNLY COMMIT AND',
+        'VOW TO THIS COVENANT, SEALING THIS PLEDGE ON THE',
+        '27TH DAY OF JUNE, 2026, AT NEW LIFE IN CHRIST',
+        'FELLOWSHIP, E. R. OCHOA AVENUE, BUTUAN CITY.',
+    ]
+
+    page.add_redact_annot(BODY_REDACT, fill=PEACH)
+    page.apply_redactions()
+
+    page.insert_font(fontname=COVENANT_FONT_NAME, fontfile=COVENANT_FONT)
+
+    for line, baseline in zip(lines, BODY_BASELINES):
+        _insert_centered_line(page, line, baseline, fontsize)
+
+    prefix_w = _measure_rendered_width('I, ', fontsize)
+    name_w = _measure_rendered_width(name, fontsize)
+    line_w = _measure_rendered_width(lines[0], fontsize)
+    name_x = (PAGE_WIDTH - line_w) / 2 + prefix_w
+    page.draw_line(
+        fitz.Point(name_x, NAME_UNDERLINE_Y),
+        fitz.Point(name_x + name_w, NAME_UNDERLINE_Y),
+        color=(0, 0, 0),
+        width=0.5
+    )
+
+
 @app.route('/download-covenant/<int:signatory_id>')
 def download_covenant(signatory_id):
     db = get_db()
@@ -276,112 +397,43 @@ def download_covenant(signatory_id):
         flash('Signatory not found.', 'danger')
         return redirect(url_for('index'))
 
-    pdf = FPDF(orientation='P', unit='mm', format='A4')
-    pdf.add_page()
+    if not os.path.isfile(COVENANT_TEMPLATE):
+        flash('Covenant template is unavailable. Please contact an administrator.', 'danger')
+        return redirect(url_for('index'))
 
-    cream_r, cream_g, cream_b = 253, 252, 242
-    black_r, black_g, black_b = 0, 0, 0
-
-    pdf.set_fill_color(cream_r, cream_g, cream_b)
-    pdf.rect(0, 0, pdf.w, pdf.h, 'F')
-
-    l_margin = 18
-    r_margin = 18
-    content_w = pdf.w - l_margin - r_margin
-
-    pdf.set_draw_color(black_r, black_g, black_b)
-    pdf.set_line_width(0.6)
-    pdf.rect(8, 8, pdf.w - 16, pdf.h - 16)
-
-    pdf.set_draw_color(200, 198, 190)
-    pdf.set_line_width(0.15)
-    pdf.rect(11, 11, pdf.w - 22, pdf.h - 22)
-
-    pdf.set_xy(l_margin, 30)
-    pdf.set_draw_color(black_r, black_g, black_b)
-    pdf.set_line_width(0.5)
-    pdf.line(l_margin, pdf.get_y(), pdf.w - r_margin, pdf.get_y())
-    pdf.ln(5)
-
-    corner_mark = 0.4
-    pdf.set_line_width(0.3)
-    x1, y1 = l_margin - 3, pdf.get_y() - 2
-    x2, y2 = pdf.w - r_margin + 3, pdf.get_y() - 2
-    sz = 5
-    pdf.line(x1, y1 + sz, x1, y1)
-    pdf.line(x1, y1, x1 + sz, y1)
-    pdf.line(x2, y1 + sz, x2, y1)
-    pdf.line(x2, y1, x2 - sz, y1)
-
-    pdf.set_font('Times', 'B', 22)
-    pdf.set_text_color(black_r, black_g, black_b)
-    pdf.cell(content_w, 12, 'NLCF Worship Team Covenant 2026', align='C', new_x='LMARGIN', new_y='NEXT')
-
-    pdf.set_font('Times', '', 11)
-    pdf.set_text_color(100, 98, 95)
-    pdf.cell(content_w, 7, 'New Life in Christ Fellowship', align='C', new_x='LMARGIN', new_y='NEXT')
-    pdf.cell(content_w, 7, 'E. R. Ochoa Avenue, Butuan City', align='C', new_x='LMARGIN', new_y='NEXT')
-
-    pdf.set_draw_color(black_r, black_g, black_b)
-    pdf.set_line_width(0.3)
-    y_line = pdf.get_y() + 4
-    pdf.line(l_margin + 15, y_line, pdf.w - r_margin - 15, y_line)
-
-    pdf.ln(16)
+    if not os.path.isfile(COVENANT_FONT):
+        flash('Covenant font is unavailable. Please contact an administrator.', 'danger')
+        return redirect(url_for('index'))
 
     name = s['name']
-    covenant_text = (
-        f'I, {name},\n\n'
-        f'DO HEREBY SOLEMNLY COMMIT AND VOW TO THIS COVENANT, '
-        f'SEALING THIS PLEDGE ON THE 27TH DAY OF JUNE, 2026, '
-        f'AT NEW LIFE IN CHRIST FELLOWSHIP, '
-        f'E. R. OCHOA AVENUE, BUTUAN CITY.'
-    )
-
-    pdf.set_font('Times', '', 11.5)
-    pdf.set_text_color(black_r, black_g, black_b)
-    pdf.multi_cell(content_w, 6.8, covenant_text, align='C')
-    pdf.ln(5)
-
-    ministry_label = s['ministry'] if s['ministry'] else 'Not Specified'
-    pdf.set_font('Times', 'B', 11.5)
-    pdf.cell(content_w, 8, f'Ministry: {ministry_label}', align='C', new_x='LMARGIN', new_y='NEXT')
-
-    pdf.ln(12)
-
-    pdf.set_font('Times', '', 11)
-    pdf.cell(content_w, 7, '', align='L', new_x='LMARGIN', new_y='NEXT')
+    lines = [
+        f'I, {name}, DO HEREBY SOLEMNLY COMMIT AND',
+        'VOW TO THIS COVENANT, SEALING THIS PLEDGE ON THE',
+        '27TH DAY OF JUNE, 2026, AT NEW LIFE IN CHRIST',
+        'FELLOWSHIP, E. R. OCHOA AVENUE, BUTUAN CITY.',
+    ]
+    fontsize = _fit_body_font_size(lines, BODY_MAX_WIDTHS, BODY_FONT_SIZE)
 
     try:
+        doc = fitz.open(COVENANT_TEMPLATE)
+        page = doc[0]
+
+        _render_covenant_body(page, name, fontsize)
+
         raw = s['signature_data']
         if raw and raw.startswith('data:image'):
-            b64 = raw.split(',', 1)[1]
-            img_data = base64.b64decode(b64)
-            img_stream = io.BytesIO(img_data)
-            pdf.image(img_stream, x=l_margin, w=85, h=30)
+            img_data = _signature_png_bytes(raw)
+            page.insert_image(SIG_RECT, stream=img_data)
+
+        output = doc.tobytes()
+        doc.close()
     except Exception:
-        pdf.set_font('Helvetica', '', 10)
-        pdf.set_text_color(150, 148, 142)
-        pdf.cell(content_w, 7, '(Signature unavailable)', align='L', new_x='LMARGIN', new_y='NEXT')
-
-    pdf.ln(16)
-    pdf.set_draw_color(200, 198, 190)
-    pdf.set_line_width(0.2)
-    pdf.line(l_margin + 20, pdf.get_y(), pdf.w - r_margin - 20, pdf.get_y())
-    pdf.ln(5)
-
-    pdf.set_font('Helvetica', '', 7.5)
-    pdf.set_text_color(160, 158, 152)
-    pdf.cell(content_w, 5, f'Signed on: {s["created_at"][:10] if s["created_at"] else "N/A"}', align='C', new_x='LMARGIN', new_y='NEXT')
-    pdf.cell(content_w, 5, 'This document is computer-generated and is valid without a physical signature.', align='C', new_x='LMARGIN', new_y='NEXT')
-
-    output = io.BytesIO()
-    pdf.output(output)
-    output.seek(0)
+        flash('Unable to generate covenant PDF. Please try again.', 'danger')
+        return redirect(url_for('index'))
 
     safe_name = s['name'].replace(' ', '_')[:30]
     return Response(
-        output.getvalue(),
+        output,
         mimetype='application/pdf',
         headers={
             'Content-Disposition': f'attachment; filename=covenant_{safe_name}.pdf'
