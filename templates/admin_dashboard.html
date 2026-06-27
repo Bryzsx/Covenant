@@ -125,6 +125,11 @@
                                 </td>
                                 <td class="text-center">
                                     <div class="d-flex gap-1 justify-content-center">
+                                        <a href="{{ url_for('admin_download_covenant', signatory_id=s.id) }}"
+                                           class="btn btn-sm btn-outline-dark rounded-pill px-3"
+                                           title="Download covenant PDF">
+                                            <i class="bi bi-filetype-pdf"></i> PDF
+                                        </a>
                                         <button class="btn btn-sm btn-outline-primary rounded-pill px-3"
                                                 onclick="openEdit({{ s.id }}, '{{ s.name|e }}', '{{ s.ministry|e }}')">
                                             <i class="bi bi-pencil"></i> Edit

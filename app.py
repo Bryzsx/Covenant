@@ -271,75 +271,13 @@ COVENANT_TEMPLATE = os.path.join(
     'static',
     'covenant_template.pdf'
 )
-COVENANT_FONT = os.path.join(
-    os.path.dirname(os.path.abspath(__file__)),
-    'fonts',
-    'DMSerifDisplay-Regular.ttf'
-)
-PEACH = (255 / 255, 241 / 255, 227 / 255)
-BODY_FONT_SIZE = 21.1
-BODY_BASELINES = [296, 325.2, 354.5, 383.8]
-BODY_REDACT = fitz.Rect(28, 262, 568, 392)
-BODY_MAX_WIDTHS = [525.6, 528.3, 456.3, 466.9]
-NAME_UNDERLINE_Y = 298.5
-PAGE_WIDTH = 595.5
-SIG_RECT = fitz.Rect(202, 415, 393, 458)
-COVENANT_FONT_NAME = 'DMSerif'
 
-
-def _covenant_font():
-    return fitz.Font(fontfile=COVENANT_FONT)
-
-
-def _text_width(text, font, fontsize):
-    return font.text_length(text, fontsize=fontsize)
-
-
-def _measure_rendered_width(text, fontsize):
-    doc = fitz.open()
-    page = doc.new_page()
-    page.insert_font(fontname=COVENANT_FONT_NAME, fontfile=COVENANT_FONT)
-    page.insert_text(
-        (0, 100),
-        text,
-        fontname=COVENANT_FONT_NAME,
-        fontsize=fontsize,
-        color=(0, 0, 0)
-    )
-    for block in page.get_text('dict')['blocks']:
-        if block.get('type') != 0:
-            continue
-        for line in block['lines']:
-            for span in line['spans']:
-                bbox = span['bbox']
-                doc.close()
-                return bbox[2] - bbox[0]
-    doc.close()
-    return _text_width(text, _covenant_font(), fontsize)
-
-
-def _fit_body_font_size(lines, max_widths, fontsize):
-    while fontsize >= 16:
-        if all(
-            _measure_rendered_width(line, fontsize) <= max_width
-            for line, max_width in zip(lines, max_widths)
-        ):
-            return fontsize
-        fontsize -= 0.05
-    return fontsize
-
-
-def _insert_centered_line(page, text, baseline, fontsize):
-    width = _measure_rendered_width(text, fontsize)
-    x = (PAGE_WIDTH - width) / 2
-    page.insert_text(
-        (x, baseline),
-        text,
-        fontname=COVENANT_FONT_NAME,
-        fontsize=fontsize,
-        color=(0, 0, 0)
-    )
-    return width
+# Page 7 (0-indexed page 6) — member printed name + signature overlay
+PAGE_CENTER_X = 298.0
+NAME_BLANK_RECT = fitz.Rect(215, 223, 385, 240)
+NAME_BASELINE_Y = 236
+NAME_FONT_SIZE = 12
+SIG_RECT = fitz.Rect(218, 198, 378, 242)
 
 
 def _signature_png_bytes(raw):
@@ -358,31 +296,54 @@ def _signature_png_bytes(raw):
     return buf.getvalue()
 
 
-def _render_covenant_body(page, name, fontsize):
-    lines = [
-        f'I, {name}, DO HEREBY SOLEMNLY COMMIT AND',
-        'VOW TO THIS COVENANT, SEALING THIS PLEDGE ON THE',
-        '27TH DAY OF JUNE, 2026, AT NEW LIFE IN CHRIST',
-        'FELLOWSHIP, E. R. OCHOA AVENUE, BUTUAN CITY.',
-    ]
-
-    page.add_redact_annot(BODY_REDACT, fill=PEACH)
+def _render_signature_page(page, name):
+    page.add_redact_annot(NAME_BLANK_RECT, fill=(1, 1, 1))
     page.apply_redactions()
 
-    page.insert_font(fontname=COVENANT_FONT_NAME, fontfile=COVENANT_FONT)
+    display_name = name.upper()
+    name_w = fitz.get_text_length(display_name, fontname='hebo', fontsize=NAME_FONT_SIZE)
+    name_x = PAGE_CENTER_X - name_w / 2
 
-    for line, baseline in zip(lines, BODY_BASELINES):
-        _insert_centered_line(page, line, baseline, fontsize)
+    page.insert_text(
+        (name_x, NAME_BASELINE_Y),
+        display_name,
+        fontname='hebo',
+        fontsize=NAME_FONT_SIZE,
+        color=(0, 0, 0)
+    )
 
-    prefix_w = _measure_rendered_width('I, ', fontsize)
-    name_w = _measure_rendered_width(name, fontsize)
-    line_w = _measure_rendered_width(lines[0], fontsize)
-    name_x = (PAGE_WIDTH - line_w) / 2 + prefix_w
-    page.draw_line(
-        fitz.Point(name_x, NAME_UNDERLINE_Y),
-        fitz.Point(name_x + name_w, NAME_UNDERLINE_Y),
-        color=(0, 0, 0),
-        width=0.5
+
+def _render_signature_image(page, img_data):
+    page.insert_image(SIG_RECT, stream=img_data, keep_proportion=True, overlay=True)
+
+
+def _build_covenant_pdf(signatory):
+    if not os.path.isfile(COVENANT_TEMPLATE):
+        raise FileNotFoundError('Covenant template is unavailable.')
+
+    doc = fitz.open(COVENANT_TEMPLATE)
+    page = doc[6]
+
+    _render_signature_page(page, signatory['name'])
+
+    raw = signatory['signature_data']
+    if raw and raw.startswith('data:image'):
+        img_data = _signature_png_bytes(raw)
+        _render_signature_image(page, img_data)
+
+    output = doc.tobytes()
+    doc.close()
+    return output
+
+
+def _covenant_pdf_response(signatory):
+    safe_name = signatory['name'].replace(' ', '_')[:30]
+    return Response(
+        _build_covenant_pdf(signatory),
+        mimetype='application/pdf',
+        headers={
+            'Content-Disposition': f'attachment; filename=covenant_{safe_name}.pdf'
+        }
     )
 
 
@@ -397,48 +358,36 @@ def download_covenant(signatory_id):
         flash('Signatory not found.', 'danger')
         return redirect(url_for('index'))
 
-    if not os.path.isfile(COVENANT_TEMPLATE):
+    try:
+        return _covenant_pdf_response(s)
+    except FileNotFoundError:
         flash('Covenant template is unavailable. Please contact an administrator.', 'danger')
         return redirect(url_for('index'))
-
-    if not os.path.isfile(COVENANT_FONT):
-        flash('Covenant font is unavailable. Please contact an administrator.', 'danger')
-        return redirect(url_for('index'))
-
-    name = s['name']
-    lines = [
-        f'I, {name}, DO HEREBY SOLEMNLY COMMIT AND',
-        'VOW TO THIS COVENANT, SEALING THIS PLEDGE ON THE',
-        '27TH DAY OF JUNE, 2026, AT NEW LIFE IN CHRIST',
-        'FELLOWSHIP, E. R. OCHOA AVENUE, BUTUAN CITY.',
-    ]
-    fontsize = _fit_body_font_size(lines, BODY_MAX_WIDTHS, BODY_FONT_SIZE)
-
-    try:
-        doc = fitz.open(COVENANT_TEMPLATE)
-        page = doc[0]
-
-        _render_covenant_body(page, name, fontsize)
-
-        raw = s['signature_data']
-        if raw and raw.startswith('data:image'):
-            img_data = _signature_png_bytes(raw)
-            page.insert_image(SIG_RECT, stream=img_data)
-
-        output = doc.tobytes()
-        doc.close()
     except Exception:
         flash('Unable to generate covenant PDF. Please try again.', 'danger')
         return redirect(url_for('index'))
 
-    safe_name = s['name'].replace(' ', '_')[:30]
-    return Response(
-        output,
-        mimetype='application/pdf',
-        headers={
-            'Content-Disposition': f'attachment; filename=covenant_{safe_name}.pdf'
-        }
-    )
+
+@app.route('/admin/download-covenant/<int:signatory_id>')
+@admin_required
+def admin_download_covenant(signatory_id):
+    db = get_db()
+    s = db.execute(
+        'SELECT * FROM signatories WHERE id = ?', (signatory_id,)
+    ).fetchone()
+
+    if not s:
+        flash('Signatory not found.', 'danger')
+        return redirect(url_for('admin_dashboard'))
+
+    try:
+        return _covenant_pdf_response(s)
+    except FileNotFoundError:
+        flash('Covenant template is unavailable.', 'danger')
+        return redirect(url_for('admin_dashboard'))
+    except Exception:
+        flash('Unable to generate covenant PDF. Please try again.', 'danger')
+        return redirect(url_for('admin_dashboard'))
 
 
 @app.route('/admin/edit/<int:signatory_id>', methods=['POST'])
